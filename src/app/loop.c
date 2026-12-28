@@ -695,6 +695,12 @@ int mainui_wait_interval(const MainUIApp *ui, Uint32 now)
             interval = until > 0 ? until : 1;
         }
     }
+    if (mainui_rain_falls(ui, now)) {
+        Sint32 until = (Sint32)(ui->rain_due - now);
+        if (until < interval) {
+            interval = until > 0 ? until : 1;
+        }
+    }
     if (ui->catalog_job.thread) {
         Uint32 elapsed = now - ui->catalog_job.started_at;
         if (elapsed < 500 && (Uint32)interval > 500 - elapsed) {
@@ -753,6 +759,25 @@ static void paced_wait(MainUIApp *ui, SDL_Event *event)
     }
 }
 
+/* As paced_wait(), to the rain's next frame or an earlier deadline. */
+static void rain_wait(SDL_Event *event, int interval)
+{
+    Uint32 deadline = SDL_GetTicks() + (Uint32)interval;
+    for (;;) {
+        if (SDL_PollEvent(event)) {
+            return;
+        }
+        Sint32 remaining = (Sint32)(deadline - SDL_GetTicks());
+        if (remaining <= 0) {
+            memset(event, 0, sizeof *event);
+            event->type = SDL_USEREVENT;
+            event->user.code = MAINUI_TICK_CODE;
+            return;
+        }
+        SDL_Delay(remaining > 20 ? 10 : (Uint32)remaining);
+    }
+}
+
 static SDL_TimerID add_timer(Uint32 interval)
 {
 #ifdef MAINUI_TEST_FAULTS
@@ -795,14 +820,15 @@ bool mainui_wait_event(MainUIApp *ui, SDL_Event *event)
     /* Paced frames only while the title moves; the scroll delay uses the normal
      * wait, so maintenance keeps running however long the delay is. */
     bool paced = !ui->input_script && mainui_marquee_moving(ui, SDL_GetTicks());
-    if (ui->timer && (paced || ui->timer_interval != interval)) {
+    bool rain = !paced && mainui_rain_falls(ui, SDL_GetTicks());
+    if (ui->timer && (paced || rain || ui->timer_interval != interval)) {
         SDL_RemoveTimer(ui->timer);
         ui->timer = NULL;
     }
     if (!paced) {
         ui->marquee_paced = false;
     }
-    if (!ui->timer && !paced) {
+    if (!ui->timer && !paced && !rain) {
         ui->timer_interval = interval;
         ui->timer = add_timer((Uint32)interval);
     }
@@ -872,6 +898,9 @@ bool mainui_wait_event(MainUIApp *ui, SDL_Event *event)
     }
     else if (paced) {
         paced_wait(ui, event);
+    }
+    else if (rain) {
+        rain_wait(event, interval);
     }
     else if (ui->input_script && !ui->snapshot && !ui->script_done) {
         /* Told once, so a test knows when to stop it (--handoff-dir). */

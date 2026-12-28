@@ -271,6 +271,9 @@ typedef struct {
     MainUIViewport settings_view;
     MainUILaunchSource launch_source;
     bool about_visible, animate, draw_frame;
+    /* The rain moved and is not shown yet, and when it moves next. */
+    bool rain_moved;
+    Uint32 rain_due;
     MainUIListLabels list_labels;
 } MainUIApp;
 #endif

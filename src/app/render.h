@@ -37,6 +37,9 @@ bool mainui_list_hold_frame(MainUIApp *ui);
  * the frame is not presented, keeping the one before. */
 bool mainui_carousel_hold_frame(const MainUIApp *ui);
 void mainui_prepare_frame(MainUIApp *ui);
+/* The rain falls on this screen now, and its next frame if due. */
+bool mainui_rain_falls(const MainUIApp *ui, Uint32 now);
+void mainui_rain_tick(MainUIApp *ui, Uint32 now);
 /* Show the whole of ui->screen at once, rotated on the device as a frame is:
  * for a panel drawn outside the frame loop. */
 void mainui_present_whole(MainUIApp *ui);

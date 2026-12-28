@@ -56,7 +56,7 @@ UNIT_SRC   := tests/main.c \
               tests/test_context.c tests/test_core.c tests/test_display_repair.c tests/test_list_video.c \
               tests/test_input.c tests/test_launch.c tests/test_letter_jump.c \
               tests/test_menu.c tests/test_name_input.c tests/test_options.c \
-              tests/test_screen_events.c tests/test_state.c tests/test_timing.c
+              tests/test_rain.c tests/test_screen_events.c tests/test_state.c tests/test_timing.c
 UNIT_OBJ   := $(UNIT_SRC:%.c=$(O)/obj/%.o)
 
 # Harnesses driven by tests/integration/*.py, which build an SD tree first and

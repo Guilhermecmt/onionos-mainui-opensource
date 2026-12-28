@@ -8,6 +8,7 @@
 #include "ui/drawing.h"
 #include "ui/modern_dialog.h"
 #include "ui/panels.h"
+#include "ui/rain.h"
 #include "ui/search_label.h"
 #ifdef MAINUI_ONION
 #include <errno.h>
@@ -427,6 +428,33 @@ static __attribute__((noinline)) void selection_sound(MainUIApp *ui, int section
     ui->sound_selection = selection;
 }
 
+/* Still under dialogs, menus and pages over the lists, with a video
+ * preview, while a job or a letter jump runs, and asleep. */
+bool mainui_rain_falls(const MainUIApp *ui, Uint32 now)
+{
+    (void)now;
+    return ui->theme.rain && !ui->snapshot && !ui->input_script &&
+           ui->device_status.sleeping != 1 && !ui->catalog_job.thread && !ui->context_open &&
+           ui->confirmation < 0 && !*ui->message_title && !ui->app_info.open &&
+           !ui->name_input.open && !ui->details.open && !ui->list_video.video &&
+           !ui->letter_jump.active && !ui->launch_pending && ui->presented_at;
+}
+
+void mainui_rain_tick(MainUIApp *ui, Uint32 now)
+{
+    if (!mainui_rain_falls(ui, now)) {
+        return;
+    }
+    Sint32 late = (Sint32)(now - ui->rain_due);
+    if (late < -5) {
+        return;
+    }
+    ui->rain_due = late > MAINUI_RAIN_FRAME_MS ? now + MAINUI_RAIN_FRAME_MS
+                                               : ui->rain_due + MAINUI_RAIN_FRAME_MS;
+    mainui_rain_step(ui->theme.rain);
+    ui->rain_moved = true;
+}
+
 void mainui_prepare_frame(MainUIApp *ui)
 {
     Uint32 now = SDL_GetTicks();
@@ -620,7 +648,7 @@ bool mainui_carousel_frame_deferred(MainUIApp *ui, Uint32 now)
 
 bool mainui_frame_current(const MainUIApp *ui, Uint32 now)
 {
-    if (ui->carousel_frame_pending) {
+    if (ui->carousel_frame_pending || ui->rain_moved) {
         return false;
     }
     /* A video and scrolling title are independent wake sources. Cap their
@@ -1870,11 +1898,14 @@ static void draw_apps_partial(MainUIApp *ui)
 bool mainui_draw_frame(MainUIApp *ui)
 {
     Uint32 now = SDL_GetTicks();
-    if (apps_marquee_only(ui, now)) {
+    bool moved = ui->rain_moved;
+    ui->rain_moved = false;
+    if (!moved && apps_marquee_only(ui, now)) {
         draw_apps_partial(ui);
         return true;
     }
-    bool row = mainui_frame_marquee_only(ui, now), cover = cover_only(ui, now);
+    bool row = !moved && mainui_frame_marquee_only(ui, now);
+    bool cover = !moved && cover_only(ui, now);
     if (row || cover) {
         /* A cover-only redraw does not recompute whether the title moves. */
         ui->animate = ui->presented_animating || ui->letter_jump.active;

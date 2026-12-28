@@ -157,6 +157,28 @@ Tweaks' overrides in the profile (`Saves/CurrentProfile/theme/config.json`) can 
 
 `skin/background.png` is stored upside down, as for stock MainUI and Onion's own apps: it is rotated 180 degrees when loaded. Check the result on the device or in a screenshot, not in an image viewer. The other images are used as stored.
 
+## Moving background
+
+A theme can replace its still background with falling glyphs, "code rain", with a `rain` object in its `config.json` and the picture `skin/rain-glyphs.png`:
+
+```json
+{
+  "rain": {
+    "back": "#010A05",
+    "trail": "#1FB85A",
+    "head": "#D8FFE4",
+    "light": 82
+  }
+}
+```
+
+- **Glyphs:** `skin/rain-glyphs.png` is one row of 16x20 white glyphs on transparency, 200 at most: a 1008x20 picture has 63. Without it, or with a picture of another height or without transparency, the still background is shown.
+- **Colours:** `back` is the empty background, `trail` the falling glyphs and `head` the first one of each column. `light`, 1 to 100, is how bright they get; 70 if missing.
+- **Still background:** keep `skin/background.png`. Versions of MainUI without this option, and other programs that read the theme, show it.
+- **Pictures over it:** cards, bars and `preview-bg.png` need real transparency for the rain to pass behind them. One with the background painted in hides it.
+- **When it stops:** the rain moves on the main menu and in the lists. It stands still behind menus and dialogs, with an inline video preview, and while the device sleeps. In a game MainUI is closed, so it costs nothing there.
+- **Cost:** 25 frames a second take about 42 % of one core on a Mini Plus, and up to 8 % more battery current while the menu is open.
+
 ## Fonts and languages
 
 The theme's `font` entries are used in every language. Stock MainUI also reads `fontascii` keys; Open MainUI reads only `grid.fontascii`, for the Expert console labels (see below). No theme in the Onion theme repository sets any of them.

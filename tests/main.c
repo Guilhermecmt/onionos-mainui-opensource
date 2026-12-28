@@ -29,6 +29,7 @@ static const Suite suites[] = {
     {"menu", mainui_suite_menu},
     {"name_input", mainui_suite_name_input},
     {"options", mainui_suite_options},
+    {"rain", mainui_suite_rain},
     {"screen_events", mainui_suite_screen_events},
     {"state", mainui_suite_state},
     {"timing", mainui_suite_timing},

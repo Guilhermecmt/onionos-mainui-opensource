@@ -15,6 +15,7 @@ int mainui_suite_list_video(void);
 int mainui_suite_menu(void);
 int mainui_suite_name_input(void);
 int mainui_suite_options(void);
+int mainui_suite_rain(void);
 int mainui_suite_screen_events(void);
 int mainui_suite_state(void);
 int mainui_suite_timing(void);

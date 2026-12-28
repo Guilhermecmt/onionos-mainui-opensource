@@ -883,6 +883,22 @@ void mainui_preview_draw_image(MainUIPreview *preview, const MainUITheme *theme,
         if (theme->preview_width) {
             mainui_preview_clip_pane(screen, &clip, edge, 60, 360);
         }
+        if (theme->rain) {
+            /* Clear glass over the rain shows the selected row's bar
+             * behind it: the rain alone goes under, inside round corners. */
+            int height = theme->preview_background->h - 2;
+            for (int y = 1; y < height; y++) {
+                int from_end = y < height - y ? y : height - y, inset = 0;
+                while (from_end < 26 && inset < 26 &&
+                       (26 - inset) * (26 - inset) + (26 - from_end) * (26 - from_end) > 26 * 26) {
+                    inset++;
+                }
+                SDL_Rect line = {(Sint16)(background.x + inset), (Sint16)(60 + y),
+                                 (Uint16)(640 - background.x - inset), 1};
+                SDL_Rect at = line;
+                SDL_BlitSurface(theme->background, &line, screen, &at);
+            }
+        }
         SDL_BlitSurface(theme->preview_background, NULL, screen, &background);
         SDL_SetClipRect(screen, &clip);
     }

@@ -7,6 +7,7 @@
 #include "ui/artwork.h"
 #include "ui/drawing.h"
 #include "ui/modern_dialog.h"
+#include "ui/rain.h"
 #include <dirent.h>
 #include <errno.h>
 #include <stdint.h>
@@ -810,6 +811,33 @@ TTF_Font *mainui_theme_dialog_font(MainUITheme *t, MainUIDialogFont role, int si
     return font;
 }
 
+/* "rain" in the active theme's config.json. The still background is
+ * replaced by a surface in the screen's format, without alpha. */
+static void open_rain(MainUITheme *t, const cJSON *root)
+{
+    const cJSON *rain = cJSON_GetObjectItemCaseSensitive(root, "rain");
+    const SDL_Surface *screen = SDL_GetVideoSurface();
+    if (!cJSON_IsObject(rain) || !screen || screen->format->BytesPerPixel != 4) {
+        return;
+    }
+    SDL_Surface *glyphs = active_asset(t, "skin/rain-glyphs.png");
+    SDL_Surface *moving = SDL_CreateRGBSurface(SDL_SWSURFACE, 640, 480, 32, screen->format->Rmask,
+                                               screen->format->Gmask, screen->format->Bmask, 0);
+    int light = json_int(rain, "light", 70);
+    t->rain = mainui_rain_open(moving, glyphs, theme_color(rain, "back", (SDL_Color){1, 10, 5, 0}),
+                               theme_color(rain, "trail", (SDL_Color){34, 197, 94, 0}),
+                               theme_color(rain, "head", (SDL_Color){216, 255, 228, 0}),
+                               light < 1 || light > 100 ? 70 : light);
+    SDL_FreeSurface(glyphs);
+    if (!t->rain) {
+        fprintf(stderr, "[rain] not usable\n");
+        SDL_FreeSurface(moving);
+        return;
+    }
+    SDL_FreeSurface(t->background);
+    t->background = moving;
+}
+
 bool mainui_theme_open_sd(MainUITheme *t, const char *dir, const char *base, const char *sd,
                           const MainUIConfig *config)
 {
@@ -1025,7 +1053,6 @@ bool mainui_theme_open_sd(MainUITheme *t, const char *dir, const char *base, con
                        : cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(battery, "onleft")) ? 2
                                                                                            : 0;
     t->battery_percent = 100; /* Deterministic value for host previews. */
-    cJSON_Delete(root);
     t->tiles[0] = mainui_theme_image(t, "skin/bg-game-item-n.png");
     t->tiles[1] = mainui_theme_image(t, "skin/bg-game-item-f.png");
     /* Expert marks only its selected cell, with its own 214x120 artwork. */
@@ -1042,6 +1069,8 @@ bool mainui_theme_open_sd(MainUITheme *t, const char *dir, const char *base, con
     if (t->background) {
         mainui_rotate_frame(t->background);
     }
+    open_rain(t, root);
+    cJSON_Delete(root);
     const char *battery_names[] = {"skin/power-0%-icon.png",   "skin/power-20%-icon.png",
                                    "skin/power-50%-icon.png",  "skin/power-80%-icon.png",
                                    "skin/power-full-icon.png", "skin/ic-power-charge-100%.png"};
@@ -1098,6 +1127,8 @@ SDL_Surface *mainui_theme_detail_default(MainUITheme *theme)
 
 void mainui_theme_close(MainUITheme *t)
 {
+    mainui_rain_close(t->rain);
+    t->rain = NULL;
     SDL_FreeSurface(t->detail_default);
     SDL_FreeSurface(t->header_badge);
     SDL_FreeSurface(t->header_console);

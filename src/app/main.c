@@ -44,6 +44,7 @@ static int run(int argc, char **argv, MainUIApp *ui)
         mainui_timing_interim(60000);
         mainui_screen_carousel_step(ui, SDL_GetTicks());
         mainui_prepare_frame(ui);
+        mainui_rain_tick(ui, SDL_GetTicks());
         /* A restored startup tab may discover its catalog asynchronously.
          * Until the first valid frame exists, there is nothing to retain. */
         if (ui->catalog_job.thread && !ui->presented_at && !ui->snapshot && !ui->input_script) {

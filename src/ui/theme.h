@@ -219,6 +219,7 @@ typedef struct {
      * decoded from: kept while that console's list and folders are shown,
      * replaced by the next console's. */
     SDL_Surface *header_console;
+    struct MainUIRain *rain; /* The moving background, or NULL */
     char header_console_name[320];
     int icon_margin; /* gamelist.iconleftmargin, or -1 */
     /* A non-English language is saved: prefer wqy-microhei.ttc as fallback font.
